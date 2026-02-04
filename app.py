@@ -41,7 +41,6 @@ from urllib.parse import quote, unquote, urlparse
 from azure.identity import AzureCliCredential, ManagedIdentityCredential  
 import bleach  
 from concurrent.futures import ThreadPoolExecutor, as_completed  
-
   
 # ==== モードごとのデフォルトプロンプト・パラメータ ====  
 MODE_CONFIG = {  
