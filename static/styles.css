@@ -62,12 +62,15 @@ html, body {
     display: flex;  
     margin-bottom: 15px;  
 }  
+  
 .message-container.user {  
     justify-content: flex-end;  
 }  
+  
 .message-container.assistant {  
     justify-content: flex-start;  
 }  
+  
 .message-bubble {  
     max-width: 70%;  
     padding: 10px;  
@@ -75,9 +78,11 @@ html, body {
     word-wrap: break-word;  
     position: relative;  
 }  
+  
 .message-container.user .message-bubble {  
     background-color: #dcf8c6;  
 }  
+  
 .message-container.assistant .message-bubble {  
     background-color: #f1f0f0;  
 }  
@@ -88,19 +93,40 @@ html, body {
     border-collapse: collapse;  
     margin-bottom: 1em;  
 }  
-.assistant-message th, .assistant-message td {  
+  
+.assistant-message th,  
+.assistant-message td {  
     border: 1px solid #ddd;  
     padding: 8px;  
 }  
+  
 .assistant-message pre {  
     background: #f8f8f8;  
     padding: 10px;  
     overflow-x: auto;  
 }  
+  
 .assistant-message code {  
     background: #f8f8f8;  
     padding: 2px 4px;  
     border-radius: 4px;  
+}  
+  
+/* MathJax（欠け防止＋はみ出し対策）  
+   ※ index.html 側にも同様の指定があるので、両方を一致させる  
+*/  
+.assistant-message mjx-container {  
+    max-width: 100%;  
+    overflow-x: auto;  
+    overflow-y: visible;  /* ←縦は切らない（重要） */  
+    padding: 0.2em 0;  
+    vertical-align: middle;  
+}  
+.assistant-message mjx-container[display="true"] {  
+    padding: 0.35em 0;  
+}  
+.assistant-message mjx-container mjx-math {  
+    overflow: visible;  
 }  
   
 /* ボタン類 */  
@@ -111,9 +137,11 @@ html, body {
     background: none;  
     border: none;  
 }  
+  
 .btn-link.sidebar-button {  
     color: #007bff;  
 }  
+  
 .btn-link.sidebar-button:hover {  
     color: #0056b3;  
 }  
@@ -133,7 +161,30 @@ html, body {
     text-decoration: underline;  
     transition: background 0.2s, color 0.2s;  
 }  
+  
 #searchFilesToggle:hover {  
     background: #d0e6f7;      /* ホバー時もう少し濃い水色 */  
     color: #17416a;           /* ホバー時さらに落ち着いた紺 */  
+}  
+  
+/* 検索クエリの表示（ユーザーメッセージ下） */  
+.search-queries small {  
+    display: block;  
+    margin-top: 6px;  
+    color: #666;  
+    font-size: 0.85em;  
+}  
+  
+/* 検索クエリ（code要素）を青にする。Bootstrapの上書き */  
+.search-queries code {  
+    color: #1563a6 !important;  
+}  
+  
+/* フィードバックUI */  
+.feedback-container {  
+    margin-top: 8px;  
+}  
+  
+.feedback-actions {  
+    margin-top: 6px;  
 }  

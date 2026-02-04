@@ -3,62 +3,125 @@
 <head>  
     <meta charset="UTF-8">  
     <title>PM Compass app</title>  
+  
+    <!-- Bootstrap / 共通CSS -->  
     <link rel="stylesheet"  
           href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">  
     <link rel="stylesheet"  
           href="{{ url_for('static', filename='styles.css') }}">  
     <link rel="stylesheet"  
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.css">  
+  
+    <!-- 画面固有のスタイル -->  
     <style>  
-        #loadingInline { display: none; align-items: center;}  
-        #loadingInline .loading-text { font-size: 1rem; color: #333; margin-left: 0.5em;}  
-        #searchFilesDisplay {margin-bottom:1em;}  
-        #searchFilesDisplay ul {margin-bottom:0; padding-left:1.2em;}  
+        #loadingInline { display: none; align-items: center; }  
+        #loadingInline .loading-text { font-size: 1rem; color: #333; margin-left: 0.5em; }  
+        #searchFilesDisplay { margin-bottom: 1em; }  
+        #searchFilesDisplay ul { margin-bottom: 0; padding-left: 1.2em; }  
+  
+        /* MathJax（欠け防止＋はみ出し対策）  
+           - overflow-y:hidden があると上が切れやすいので visible にする  
+           - 上下に少し padding を入れてクリップ事故を防ぐ  
+        */  
+        .assistant-message mjx-container {  
+            max-width: 100%;  
+            overflow-x: auto;      /* 横は必要ならスクロール */  
+            overflow-y: visible;   /* ←縦は切らない（重要） */  
+            padding: 0.2em 0;      /* ←上端欠けの保険 */  
+            vertical-align: middle;  
+        }  
+        .assistant-message mjx-container[display="true"] {  
+            display: block;  
+            margin-top: 0.4em !important;  
+            margin-bottom: 0.4em !important;  
+            text-align: left !important;  
+            padding: 0.35em 0;     /* display 数式も少し余白 */  
+        }  
+        .assistant-message mjx-container mjx-math {  
+            overflow: visible;  
+        }  
+  
+        .assistant-message p { margin-top: 0.3em; margin-bottom: 0.3em; }  
     </style>  
+  
+    <!-- MathJax: 準備完了をPromiseで待てるようにする -->  
+    <script>  
+      window.__mathjaxReady = new Promise((resolve) => { window.__resolveMathJaxReady = resolve; });  
+  
+      // delimiter 設定  
+      window.MathJax = {  
+        loader: { load: ['[tex]/ams'] },  
+        tex: {  
+          inlineMath: [['$', '$'], ['\$', '\$']],  
+          displayMath: [['$$', '$$'], ['\$', '\$']],  
+          processEscapes: true,  
+          packages: {'[+]': ['ams']}  
+        },  
+        chtml: { linebreaks: { automatic: true } }  
+      };  
+    </script>  
+    <script id="MathJax-script" async  
+            src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"  
+            onload="(function(){  
+              try{  
+                if(window.MathJax && MathJax.startup && MathJax.startup.promise){  
+                  MathJax.startup.promise.then(function(){  
+                    window.__resolveMathJaxReady && window.__resolveMathJaxReady();  
+                  });  
+                }else{  
+                  window.__resolveMathJaxReady && window.__resolveMathJaxReady();  
+                }  
+              }catch(e){  
+                window.__resolveMathJaxReady && window.__resolveMathJaxReady();  
+              }  
+            })()"></script>  
 </head>  
+  
 <body>  
 <div class="container-fluid">  
     <div class="row">  
         <!-- サイドバー -->  
         <div class="col-md-3 sidebar">  
             <h4>モード選択</h4>  
-            <!-- 会話モード選択 -->  
+  
             <form method="POST" style="margin-bottom: 1em;">  
                 <div class="form-check">  
                     <input class="form-check-input" type="radio" name="conversation_mode" id="mode_qa"  
-                           value="qa" {% if session.get('conversation_mode', 'qa') == 'qa' %}checked{% endif %} onchange="this.form.submit()">  
-                    <label class="form-check-label" for="mode_qa">  
-                        応答モード（Q＆Aなど）  
-                    </label>  
+                           value="qa"  
+                           {% if session.get('conversation_mode', 'qa') == 'qa' %}checked{% endif %}  
+                           onchange="this.form.submit()">  
+                    <label class="form-check-label" for="mode_qa">応答モード（Q＆Aなど）</label>  
                 </div>  
+  
                 <div class="form-check">  
                     <input class="form-check-input" type="radio" name="conversation_mode" id="mode_reasoning"  
-                           value="reasoning" {% if session.get('conversation_mode') == 'reasoning' %}checked{% endif %} onchange="this.form.submit()">  
-                    <label class="form-check-label" for="mode_reasoning">  
-                        推論モード（議論）  
-                    </label>  
+                           value="reasoning"  
+                           {% if session.get('conversation_mode') == 'reasoning' %}checked{% endif %}  
+                           onchange="this.form.submit()">  
+                    <label class="form-check-label" for="mode_reasoning">推論モード（議論）</label>  
                 </div>  
+  
                 <div class="form-check">  
                     <input class="form-check-input" type="radio" name="conversation_mode" id="mode_programming"  
-                           value="programming" {% if session.get('conversation_mode') == 'programming' %}checked{% endif %} onchange="this.form.submit()">  
-                    <label class="form-check-label" for="mode_programming">  
-                        プログラミングモード（社内情報の検索OFF）  
-                    </label>  
+                           value="programming"  
+                           {% if session.get('conversation_mode') == 'programming' %}checked{% endif %}  
+                           onchange="this.form.submit()">  
+                    <label class="form-check-label" for="mode_programming">プログラミングモード（社内情報の検索OFF）</label>  
                 </div>  
                 <input type="hidden" name="set_conversation_mode" value="1">  
             </form>  
+  
             <h5>モデルに指示を与える</h5>  
             <form method="POST" style="margin-bottom: 1em;">  
                 <div class="form-group">  
                     <textarea class="form-control" name="system_message" rows="6"  
                               onchange="this.form.submit()"  
                               onblur="this.form.submit()"  
-                    >{{ session.get('default_system_message')  
-                        or MODE_CONFIG[session.get('conversation_mode','qa')]['system_message']  
-                    }}</textarea>  
+                    >{{ current_system_message }}</textarea>  
                     <input type="hidden" name="set_system_message" value="1">  
                 </div>  
             </form>  
+  
             <h4>チャット履歴</h4>  
             <ul class="chat-history">  
                 {% if chat_sessions %}  
@@ -71,11 +134,9 @@
                     {% for chat in display_sessions %}  
                         <li>  
                             <form method="POST">  
-                                <input type="hidden" name="select_chat"  
-                                       value="{{ chat.session_id }}">  
+                                <input type="hidden" name="select_chat" value="{{ chat.session_id }}">  
                                 <button type="submit" class="btn btn-link sidebar-button">  
-                                    {{ chat.first_assistant_message[:10] }}  
-                                    {% if chat.first_assistant_message|length > 10 %}…{% endif %}  
+                                    {{ chat.first_assistant_message[:10] }}{% if chat.first_assistant_message|length > 10 %}…{% endif %}  
                                 </button>  
                             </form>  
                         </li>  
@@ -84,28 +145,30 @@
                     <p>チャット履歴がありません。</p>  
                 {% endif %}  
             </ul>  
+  
             {% if chat_sessions|length > max_displayed_history %}  
                 <form method="POST">  
-                    <button type="submit" name="toggle_history"  
-                            class="btn btn-secondary">  
+                    <button type="submit" name="toggle_history" class="btn btn-secondary">  
                         {{ '少なく表示' if show_all_history else 'もっと見る' }}  
                     </button>  
                 </form>  
             {% endif %}  
+  
             <form method="POST">  
-                <button type="submit" name="new_chat" value="true"  
-                        class="btn btn-primary mt-2">新しいチャット</button>  
+                <button type="submit" name="new_chat" value="true" class="btn btn-primary mt-2">新しいチャット</button>  
             </form>  
+  
             <hr>  
+  
             <h4>画像アップロード</h4>  
             <form method="POST" enctype="multipart/form-data">  
                 <div class="form-group">  
-                    <input type="file" name="images" multiple  
-                           class="form-control-file"  
+                    <input type="file" name="images" multiple class="form-control-file"  
                            onchange="this.form.submit()">  
                     <input type="hidden" name="upload_images" value="1">  
                 </div>  
             </form>  
+  
             {% if images %}  
                 <h5>アップロード画像</h5>  
                 {% for img in images %}  
@@ -113,17 +176,14 @@
                         <p>{{ img.name }}</p>  
                         <img src="{{ img.url }}" alt="{{ img.name }}" width="100%">  
                         <form method="post">  
-                            <input type="hidden" name="delete_image"  
-                                   value="{{ img.name }}">  
-                            <button type="submit"  
-                                    class="btn btn-danger btn-sm mt-2">  
-                                削除  
-                            </button>  
+                            <input type="hidden" name="delete_image" value="{{ img.name }}">  
+                            <button type="submit" class="btn btn-danger btn-sm mt-2">削除</button>  
                         </form>  
                     </div>  
                 {% endfor %}  
             {% endif %}  
         </div>  
+  
         <!-- メインコンテンツ -->  
         <div class="col-md-9 main-content">  
             <div id="mainHeader" class="d-flex align-items-center justify-content-between mb-3">  
@@ -133,36 +193,63 @@
                     <span class="loading-text">応答中です。しばらくお待ちください…</span>  
                 </div>  
             </div>  
+  
+            <div id="pageData" data-sessionid="{{ current_session_id }}"></div>  
+  
             {% with messages = get_flashed_messages() %}  
-                {% if messages %}  
+            {% if messages %}  
                 <ul class="flashes">  
-                    {% for m in messages %}<li>{{ m }}</li>{% endfor %}  
+                    {% for m in messages %}  
+                        <li>{{ m }}</li>  
+                    {% endfor %}  
                 </ul>  
-                {% endif %}  
+            {% endif %}  
             {% endwith %}  
-            <!-- チャット表示領域 -->  
+  
             <div id="chatBox" class="chat-box">  
                 {% for msg in chat_history %}  
-                  <div class="message-container {% if msg.role=='user' %}user{% else %}assistant{% endif %}">  
+                <div class="message-container {% if msg.role=='user' %}user{% else %}assistant{% endif %}">  
                     <div class="message-bubble">  
                         {% if msg.role=='user' %}  
                             <strong>あなた:</strong>  
                             <p>{{ msg.content|e }}</p>  
                         {% else %}  
                             <strong>アシスタント:</strong>  
-                            {% if msg.type=='html' %}  
-                                <div class="assistant-message">{{ msg.content|safe }}</div>  
+                            {% if msg.content_html %}  
+                                <div class="assistant-message">{{ msg.content_html|safe }}</div>  
                             {% else %}  
                                 <p>{{ msg.content|e }}</p>  
                             {% endif %}  
+  
+                            <div class="feedback-container"  
+                                 data-msgid="{{ msg.message_id or '' }}"  
+                                 data-msgindex="{{ loop.index0 }}">  
+                              {% if msg.feedback %}  
+                              <div class="alert alert-info p-2 mb-0">  
+                                  <small>フィードバック: {{ '役に立った' if msg.feedback.rating=='helpful' else '不満' }} — {{ msg.feedback.comment }}</small>  
+                              </div>  
+                              {% else %}  
+                              <div class="feedback-actions">  
+                                  <button type="button" class="btn btn-outline-success btn-sm feedback-btn" data-rating="helpful">役に立った</button>  
+                                  <button type="button" class="btn btn-outline-danger btn-sm feedback-btn" data-rating="unhelpful">不満</button>  
+                              </div>  
+                              <div class="feedback-form mt-2" style="display:none;">  
+                                  <textarea class="form-control form-control-sm feedback-comment" rows="2" placeholder="具体的な点を記入してください…"></textarea>  
+                                  <div class="mt-1">  
+                                    <button type="button" class="btn btn-primary btn-sm feedback-submit">送信</button>  
+                                    <button type="button" class="btn btn-secondary btn-sm feedback-cancel">キャンセル</button>  
+                                  </div>  
+                              </div>  
+                              {% endif %}  
+                            </div>  
                         {% endif %}  
                     </div>  
-                  </div>  
+                </div>  
                 {% endfor %}  
             </div>  
-            <!-- RAG文書表示欄↓↓↓をchatBox直下へ移動！！ -->  
+  
             <div id="searchFilesDisplay" class="alert alert-secondary" style="display:none;font-size:0.95em;"></div>  
-            <!-- チャット入力欄 -->  
+  
             <form id="chatForm" class="chat-input">  
                 <div class="form-row">  
                     <div class="col-10">  
@@ -171,20 +258,37 @@
                                   placeholder="ご質問を入力してください:"></textarea>  
                     </div>  
                     <div class="col-2">  
-                        <button type="submit" id="sendButton"  
-                                class="btn btn-success btn-block">送信</button>  
+                        <button type="submit" id="sendButton" class="btn btn-success btn-block">送信</button>  
                     </div>  
                 </div>  
             </form>  
         </div>  
     </div>  
 </div>  
+  
 <div id="docModalContainer"></div>  
+  
 <script src="https://code.jquery.com/jquery-3.5.1.min.js"></script>  
 <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>  
+  
 <script>  
-document.addEventListener('DOMContentLoaded', function() {  
-    // 入力欄保持  
+  async function ensureMathJaxReady() {  
+    if (window.MathJax && MathJax.typesetPromise) return;  
+    if (window.__mathjaxReady) await window.__mathjaxReady;  
+  }  
+  
+  // MathJax で数式を描画（MathJax準備完了を待つ）  
+  async function typesetMath(elem) {  
+    await ensureMathJaxReady();  
+    if (window.MathJax && MathJax.typesetPromise) {  
+      try { if (elem) MathJax.typesetClear([elem]); } catch (e) {}  
+      return MathJax.typesetPromise(elem ? [elem] : undefined).catch(function (err) {  
+        console.error('MathJax typeset error:', err);  
+      });  
+    }  
+  }  
+  
+  document.addEventListener('DOMContentLoaded', function() {  
     const promptTextarea = document.getElementById('promptTextarea');  
     if (sessionStorage.getItem('chat_input')) {  
         promptTextarea.value = sessionStorage.getItem('chat_input');  
@@ -201,39 +305,67 @@ document.addEventListener('DOMContentLoaded', function() {
     const sendButton = document.getElementById('sendButton');  
     const loadingInline = document.getElementById('loadingInline');  
     const searchFilesDisplay = document.getElementById('searchFilesDisplay');  
+    const pageDataEl = document.getElementById('pageData');  
+    const currentSessionId = pageDataEl ? pageDataEl.dataset.sessionid : '';  
     let currentSearchFiles = [];  
   
     function scrollChatToBottom() { chatBox.scrollTop = chatBox.scrollHeight; }  
-    function appendUserMessage(message) {  
-        const c = document.createElement('div');  
-        c.className = 'message-container user';  
-        c.innerHTML = `<div class="message-bubble">  
-                            <strong>あなた:</strong><p>${escapeHtml(message)}</p>  
-                        </div>`;  
-        chatBox.appendChild(c);  
-        scrollChatToBottom();  
-    }  
-    function appendAssistantMessage(html) {  
-        const c = document.createElement('div');  
-        c.className = 'message-container assistant';  
-        c.innerHTML = `<div class="message-bubble">  
-                            <strong>アシスタント:</strong>  
-                            <div class="assistant-message">${html}</div>  
-                        </div>`;  
-        chatBox.appendChild(c);  
-        scrollChatToBottom();  
-    }  
+  
     function escapeHtml(str) {  
         if (!str) return '';  
         return str.replace(/[&<>"']/g, function(m) {  
-            return ({  
-                '&': '&amp;', '<': '&lt;', '>': '&gt;',  
-                '"': '&quot;', "'": '&#39;'  
-            })[m];  
+            return ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[m];  
         });  
     }  
+  
+    function appendUserMessage(message) {  
+        const c = document.createElement('div');  
+        c.className = 'message-container user';  
+        c.innerHTML = `<div class="message-bubble"><strong>あなた:</strong><p>${escapeHtml(message)}</p></div>`;  
+        chatBox.appendChild(c);  
+        scrollChatToBottom();  
+        return c;  
+    }  
+  
+    function appendAssistantMessage(html, msgId) {  
+        const c = document.createElement('div');  
+        c.className = 'message-container assistant';  
+        c.innerHTML = `<div class="message-bubble">  
+            <strong>アシスタント:</strong>  
+            <div class="assistant-message">${html}</div>  
+            <div class="feedback-container" data-msgid="${msgId || ''}">  
+              <div class="feedback-actions">  
+                <button type="button" class="btn btn-outline-success btn-sm feedback-btn" data-rating="helpful">役に立った</button>  
+                <button type="button" class="btn btn-outline-danger btn-sm feedback-btn" data-rating="unhelpful">不満</button>  
+              </div>  
+              <div class="feedback-form mt-2" style="display:none;">  
+                <textarea class="form-control form-control-sm feedback-comment" rows="2" placeholder="具体的な点を記入してください…"></textarea>  
+                <div class="mt-1">  
+                  <button type="button" class="btn btn-primary btn-sm feedback-submit">送信</button>  
+                  <button type="button" class="btn btn-secondary btn-sm feedback-cancel">キャンセル</button>  
+                </div>  
+              </div>  
+            </div>  
+        </div>`;  
+        chatBox.appendChild(c);  
+        scrollChatToBottom();  
+        typesetMath(c); // 追加分だけレンダリング  
+    }  
+  
+    function addSearchQueriesUnder(userContainerEl, queries) {  
+        if (!userContainerEl || !Array.isArray(queries) || queries.length === 0) return;  
+        const bubble = userContainerEl.querySelector('.message-bubble');  
+        const box = document.createElement('div');  
+        box.className = 'search-queries';  
+        const items = queries.map(q => `<code>${escapeHtml(q)}</code>`).join('、');  
+        box.innerHTML = `<small>検索に使ったクエリ: ${items}</small>`;  
+        bubble.appendChild(box);  
+        scrollChatToBottom();  
+    }  
+  
     function showLoading() { loadingInline.style.display = 'flex'; }  
     function hideLoading() { loadingInline.style.display = 'none'; }  
+  
     hideLoading();  
     searchFilesDisplay.style.display = "none";  
     searchFilesDisplay.innerHTML = "";  
@@ -242,42 +374,85 @@ document.addEventListener('DOMContentLoaded', function() {
         e.preventDefault();  
         const prompt = promptTextarea.value.trim();  
         if (!prompt) return;  
-        appendUserMessage(prompt);  
+  
+        const userMsgEl = appendUserMessage(prompt);  
         promptTextarea.value = '';  
         sendButton.disabled = true;  
         showLoading();  
   
-        // 初期化  
         searchFilesDisplay.style.display = "none";  
         searchFilesDisplay.innerHTML = "";  
-        currentSearchFiles = [];  
   
-        fetch('/send_message', {  
+        let preQueriesUsed = false;  
+        let preQueries = [];  
+  
+        fetch('/rewrite_queries', {  
             method: 'POST',  
             headers: {'Content-Type': 'application/json'},  
-            body: JSON.stringify({prompt})  
+            body: JSON.stringify({ prompt })  
         })  
         .then(r => r.json())  
         .then(data => {  
-            if (data.response) appendAssistantMessage(data.response);  
+            if (data.ok && Array.isArray(data.queries) && data.queries.length > 0) {  
+                preQueries = data.queries;  
+                preQueriesUsed = true;  
+                addSearchQueriesUnder(userMsgEl, preQueries);  
+            }  
+        })  
+        .catch(() => { preQueriesUsed = false; preQueries = []; })  
+        .then(() => fetch('/send_message', {  
+            method: 'POST',  
+            headers: {'Content-Type': 'application/json'},  
+            body: JSON.stringify({ prompt, pre_queries: preQueries })  
+        }))  
+        .then(r => r.json())  
+        .then(data => {  
+            if (!preQueriesUsed && Array.isArray(data.search_query) && data.search_query.length > 0) {  
+                addSearchQueriesUnder(userMsgEl, data.search_query);  
+            }  
+            if (data.response) {  
+                appendAssistantMessage(data.response, data.assistant_message_id);  
+            }  
   
-            // RAG文書（クリックで展開/非表示機能付き）  
+            // search_files: ファイル単位でユニーク。 file.source_nos に Sources番号一覧が入る  
             if (Array.isArray(data.search_files) && data.search_files.length > 0) {  
                 searchFilesDisplay.style.display = 'block';  
                 currentSearchFiles = data.search_files;  
-                // タイトル  
+  
                 let title = `<span id="searchFilesToggle" style="cursor:pointer; text-decoration:underline;">この質問で検索に利用された文書</span>`;  
-                // 本体（最初非表示）  
                 let ul = `<div id="searchFilesUlContainer" style="display:none;"><ul>`;  
+  
                 data.search_files.forEach((file, idx) => {  
+                    const srcNos = Array.isArray(file.source_nos) ? file.source_nos : [];  
+                    const srcLabel = srcNos.map(n => `[${n}]`).join(''); // 例: [1][4]  
+  
                     let dlBtn = (file.url)  
-                        ? `<a href="${file.url}" download style="margin-left:8px;" class="btn btn-link btn-sm" title="ダウンロード" target="_blank"><span class="fa fa-download"></span>ダウンロード</a>`  
+                        ? `<a href="${file.url}" style="margin-left:8px;" class="btn btn-link btn-sm"  
+                               title="ダウンロード" target="_blank"  
+                               rel="noopener noreferrer" referrerpolicy="no-referrer">  
+                               <span class="fa fa-download"></span>ダウンロード</a>`  
                         : '';  
-                    ul += `<li><a href="#" class="doclink" data-docidx="${idx}" style="text-decoration:underline; cursor:pointer">${escapeHtml(file.title)}</a> ${dlBtn}</li>`;  
+  
+                    const folderNote = (file.folder)  
+                        ? `<span class="text-muted ml-2">（${escapeHtml(file.folder)}）</span>`  
+                        : '';  
+  
+                    const chunkCount = (file.chunks && Array.isArray(file.chunks)) ? file.chunks.length : 0;  
+                    const chunkNote = `<span class="text-muted ml-2">［関連チャンク: ${chunkCount}件］</span>`;  
+  
+                    ul += `<li>  
+                      <a href="#" class="doclink" data-docidx="${idx}" style="text-decoration:underline; cursor:pointer">  
+                        ${escapeHtml(srcLabel)} ${escapeHtml(file.title)}  
+                      </a>  
+                      ${chunkNote}  
+                      ${dlBtn}  
+                      ${folderNote}  
+                    </li>`;  
                 });  
+  
                 ul += "</ul></div>";  
                 searchFilesDisplay.innerHTML = title + ul;  
-                // toggleイベント設定  
+  
                 setTimeout(function(){  
                     let toggler = document.getElementById('searchFilesToggle');  
                     let ulDiv = document.getElementById('searchFilesUlContainer');  
@@ -291,13 +466,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 searchFilesDisplay.style.display = "none";  
                 searchFilesDisplay.innerHTML = '';  
             }  
-            sendButton.disabled = false;  
-            hideLoading();  
         })  
-        .catch(e => {  
+        .catch(() => { alert('エラーが発生しました'); })  
+        .finally(() => {  
             sendButton.disabled = false;  
             hideLoading();  
-            alert('エラーが発生しました');  
         });  
     });  
   
@@ -306,13 +479,12 @@ document.addEventListener('DOMContentLoaded', function() {
             e.preventDefault();  
             const idx = e.target.getAttribute('data-docidx');  
             const doc = currentSearchFiles && currentSearchFiles[idx];  
-            if (doc) {  
-                showModalDocument(doc.title, doc.content);  
-            }  
+            if (doc) { showModalDocument(doc); }  
         }  
     });  
-    // モーダル表示  
-    function showModalDocument(title, content) {  
+  
+    // モーダルはファイル単位で開き、関連チャンクを一覧表示（Sources番号も表示）  
+    function showModalDocument(doc) {  
         let modalHtml = `  
         <div class="modal fade" id="docModal" tabindex="-1">  
           <div class="modal-dialog modal-lg"><div class="modal-content">  
@@ -325,8 +497,35 @@ document.addEventListener('DOMContentLoaded', function() {
         </div>`;  
         let modalContainer = document.getElementById('docModalContainer');  
         modalContainer.innerHTML = modalHtml;  
+  
+        const title = doc.title || '';  
+        const filepath = doc.filepath || '';  
+        const folder = doc.folder || '';  
+        const chunks = (doc.chunks && Array.isArray(doc.chunks)) ? doc.chunks : [];  
+        const sourceNos = (doc.source_nos && Array.isArray(doc.source_nos)) ? doc.source_nos : [];  
+  
+        const lines = [];  
+        lines.push(`タイトル: ${title}`);  
+        if (sourceNos.length) lines.push(`Sources番号: ${sourceNos.map(n => `[${n}]`).join('')}`);  
+        if (folder) lines.push(`フォルダ: ${folder}`);  
+        if (filepath) lines.push(`filepath: ${filepath}`);  
+        lines.push('');  
+  
+        lines.push(`--- 関連チャンク（最大表示）: ${chunks.length}件 ---`);  
+        lines.push('');  
+  
+        chunks.forEach((c, i) => {  
+            const cid = c.chunk_id || '';  
+            const srcNo = c.source_no || '';  
+            lines.push(`[${i+1}] Sources番号: [${srcNo}]  chunk_id: ${cid}`);  
+            lines.push((c.content || '').trim());  
+            lines.push('');  
+            lines.push('----------------------------------------');  
+            lines.push('');  
+        });  
+  
         $('#docModal .modal-title').text(title);  
-        $('#docModal .modal-body').text(content);  
+        $('#docModal .modal-body').text(lines.join('\n'));  
         $('#docModal').modal('show');  
     }  
   
@@ -337,8 +536,56 @@ document.addEventListener('DOMContentLoaded', function() {
         }  
     });  
   
+    chatBox.addEventListener('click', function(e) {  
+        if (e.target && e.target.classList.contains('feedback-btn')) {  
+            const fc = e.target.closest('.feedback-container');  
+            if (!fc) return;  
+            fc.dataset.rating = e.target.getAttribute('data-rating');  
+            const form = fc.querySelector('.feedback-form');  
+            if (form) form.style.display = 'block';  
+        }  
+        if (e.target && e.target.classList.contains('feedback-cancel')) {  
+            const fc = e.target.closest('.feedback-container');  
+            const form = fc.querySelector('.feedback-form');  
+            if (form) form.style.display = 'none';  
+        }  
+        if (e.target && e.target.classList.contains('feedback-submit')) {  
+            const fc = e.target.closest('.feedback-container');  
+            const rating = fc.dataset.rating;  
+            const comment = (fc.querySelector('.feedback-comment')?.value || '').trim();  
+            const msgId = fc.dataset.msgid || null;  
+            const msgIndexAttr = fc.dataset.msgindex;  
+            const msgIndex = msgIndexAttr ? parseInt(msgIndexAttr, 10) : null;  
+            if (!rating) { alert('「役に立った」または「不満」を選択してください'); return; }  
+  
+            fetch('/feedback', {  
+                method: 'POST',  
+                headers: {'Content-Type': 'application/json'},  
+                body: JSON.stringify({  
+                    session_id: currentSessionId,  
+                    message_id: msgId,  
+                    message_index: msgIndex,  
+                    rating: rating,  
+                    comment: comment  
+                })  
+            })  
+            .then(r => r.json())  
+            .then(resp => {  
+                if (resp.ok) {  
+                    fc.innerHTML = `<div class="alert alert-info p-2 mb-0"><small>フィードバック送信済み: ${rating === 'helpful' ? '役に立った' : '不満'} — ${escapeHtml(comment)}</small></div>`;  
+                } else {  
+                    alert('フィードバック送信に失敗しました');  
+                }  
+            })  
+            .catch(() => alert('フィードバック送信に失敗しました'));  
+        }  
+    });  
+  
     scrollChatToBottom();  
-});  
+  
+    // 既存メッセージは MathJax 準備完了後に必ず typeset  
+    ensureMathJaxReady().then(() => typesetMath());  
+  });  
 </script>  
 </body>  
 </html>  
