@@ -41,12 +41,7 @@ from urllib.parse import quote, unquote, urlparse
 from azure.identity import AzureCliCredential, ManagedIdentityCredential  
 import bleach  
 from concurrent.futures import ThreadPoolExecutor, as_completed  
-  
-  
-# ---- Proxy（必要なら）----  
-os.environ["HTTP_PROXY"] = "http://g3.konicaminolta.jp:8080"  
-os.environ["HTTPS_PROXY"] = "http://g3.konicaminolta.jp:8080"  
-  
+
   
 # ==== モードごとのデフォルトプロンプト・パラメータ ====  
 MODE_CONFIG = {  
